@@ -51,8 +51,8 @@ namespace ControlLock
                     ConfigNode key = controlLockNode.nodes[i - 1]; //nodes is a 0 index list, so first node is zero position
                     string kbStr = key.GetValue("KeyBind");
                     KeyBindString kbMaster = allKeys.Find(kb3 => kb3.keyBindString == kbStr);
-                    kbMaster.keyBind2.primary = (KeyCode)Enum.Parse(typeof(KeyCode), key.GetValue("Key1"));
-                    kbMaster.keyBind2.secondary = (KeyCode)Enum.Parse(typeof(KeyCode), key.GetValue("Key2"));
+                    kbMaster.keyBind2.primary = new KeyCodeExtended((KeyCode)Enum.Parse(typeof(KeyCode), key.GetValue("Key1")));
+                    kbMaster.keyBind2.secondary = new KeyCodeExtended((KeyCode)Enum.Parse(typeof(KeyCode), key.GetValue("Key2")));
                 }
                 GameSettings.SaveSettings(); //this will only be hit if there are nodes in the file, means we crashed so need to save our settings back
             }
@@ -380,9 +380,10 @@ namespace ControlLock
         private static void UnbindKeys() //unbind our keys
         {
             //Debug.Log("ControlLock set!");
+            unboundKeys.Clear();
             foreach (KeyBindString kb in allKeys) //find all keybinds in the game
             {
-                if (kb.keyBind2.primary != KeyCode.None || kb.keyBind2.secondary != KeyCode.None) //only unbind if that action is actually bound to a key
+                if (kb.keyBind2.primary.code != KeyCode.None || kb.keyBind2.secondary.code != KeyCode.None) //only unbind if that action is actually bound to a key
                 {
                     UnbindKey(kb); //unbind key and add to unboundKeys
                 }
@@ -404,13 +405,13 @@ namespace ControlLock
         private static void UnbindKey(KeyBindString keyBind)
         {
             unboundKeys.Add(new KeyBind(keyBind)); //keep track of what has been unbound
-            if (keyBind.keyBind2.primary != KeyCode.Escape) //do not unbind Esc key so player can still exit on fatal error
+            if (keyBind.keyBind2.primary.code != KeyCode.Escape) //do not unbind Esc key so player can still exit on fatal error
             {
-                keyBind.keyBind2.primary = KeyCode.None; //unbind key
+                keyBind.keyBind2.primary = new KeyCodeExtended(KeyCode.None); //unbind key
             }
-            if (keyBind.keyBind2.secondary != KeyCode.Escape)
+            if (keyBind.keyBind2.secondary.code != KeyCode.Escape)
             {
-                keyBind.keyBind2.secondary = KeyCode.None; //unbind key
+                keyBind.keyBind2.secondary = new KeyCodeExtended(KeyCode.None); //unbind key
             }
         }
 
@@ -433,13 +434,14 @@ namespace ControlLock
             {
                 if(unboundKeys.Where(kb2 => kb2.keyBind == kb.keyBindString).Count() >= 1) //did we unbind this key?
                 {
-                    kb.keyBind2.primary = unboundKeys.Find(kb2 => kb2.keyBind == kb.keyBindString).mainBind; //rebind the keys
-                    kb.keyBind2.secondary = unboundKeys.Find(kb2 => kb2.keyBind == kb.keyBindString).secondBind;
+                    kb.keyBind2.primary = new KeyCodeExtended(unboundKeys.Find(kb2 => kb2.keyBind == kb.keyBindString).mainBind); //rebind the keys
+                    kb.keyBind2.secondary = new KeyCodeExtended(unboundKeys.Find(kb2 => kb2.keyBind == kb.keyBindString).secondBind);
                 }
             }
             ConfigNode nodeToSave = new ConfigNode("ControlLock"); //just rebound our keys, save a blank file to disk
             nodeToSave.AddValue("placeholder", "fileCanNotBeEmpty");
             nodeToSave.Save(KSPUtil.ApplicationRootPath + "GameData/001ControlLock/LockedKeys.cfg"); //save keys to disk for backup
+            unboundKeys.Clear();
             
         }
 
@@ -581,8 +583,8 @@ namespace ControlLock
         public KeyBind(KeyBindString kb)
         {
             keyBind = kb.keyBindString;
-            mainBind = kb.keyBind2.primary;
-            secondBind = kb.keyBind2.secondary;
+            mainBind = kb.keyBind2.primary.code;
+            secondBind = kb.keyBind2.secondary.code;
         }
     }
 
